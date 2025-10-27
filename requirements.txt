@@ -1,0 +1,6 @@
+flask
+pymongo
+dnspython
+python-dot-env
+render_template
+os

@@ -1,0 +1,57 @@
+from flask import Flask, request, render_template
+from datetime import datetime
+from dotenv import load_dotenv
+import os
+from pymongo.mongo_client import MongoClient
+from pymongo.server_api import ServerApi
+
+load_dotenv()
+uri = os.getenv('uri')
+
+# Create a new client and connect to the server
+client = MongoClient(uri, server_api=ServerApi('1'))
+
+# Send a ping to confirm a successful connection
+try:
+    client.admin.command('ping')
+    print("Pinged your deployment. You successfully connected to MongoDB!")
+except Exception as e:
+    print(e)
+db = client.test
+collection = db['FLASK_PRACTICE']
+app=Flask(__name__)
+@app.route('/')
+def home():
+    day = datetime.today().strftime('%A')
+    print(day)
+    time = datetime.now().strftime('%H:%M:%S')
+    return render_template('index.html',day=day,time=time) 
+@app.route('/api')
+def name():
+    name = request.values.get('name')
+    age = request.values.get('age')
+
+    age = int(age)
+    if age > 18:
+        return "welcome " + name + " !"
+    else:
+        return "you are not allowed"
+@app.route('/submit' , methods=['POST'])
+def submit():
+    form_data = dict(request.form)
+    collection.insert_one(form_data)
+    return "success"
+@app.route('/view')
+def view():
+    data = collection.find()
+    data = list(data)
+    for item in data:
+        print(data)
+        del item['_id']
+    print(item)
+    data = {
+        'data':data
+    }
+    return data
+if __name__ == '__main__':
+    app.run(debug=True)
